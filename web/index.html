@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yubi Fixed-Income Pricing Workbench | 50-Digit Decimal Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#070b14',
+            panel: '#0e1525',
+            panelBorder: '#1e293b',
+            accent: '#06b6d4',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background: radial-gradient(circle at top right, #0f1c36 0%, #070b14 55%);
+      color: #e2e8f0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .card {
+      background: rgba(14, 21, 37, 0.92);
+      border: 1px solid #1e293b;
+      border-radius: 0.75rem;
+    }
+    input, select, textarea {
+      background-color: #090e1a;
+      border: 1px solid #263349;
+      color: #f8fafc;
+      border-radius: 0.5rem;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #06b6d4;
+      box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.2);
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #070b14; }
+    ::-webkit-scrollbar-thumb { background: #263349; border-radius: 4px; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Top Header -->
+    <header class="card p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+            50-DIGIT DECIMAL ENGINE
+          </span>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            IEEE-754 FREE
+          </span>
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight text-white mt-2">
+          Yubi Institutional Bond Pricing Workbench
+        </h1>
+        <p class="text-sm text-slate-400 mt-0.5">
+          Deterministic Fixed-Income Valuation, Hybrid Newton-Raphson/Bisection YTM &amp; Z-Spread Solver, Key-Rate Risk &amp; Batch Portfolio Engine
+        </p>
+      </div>
+
+      <!-- Preset Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs uppercase tracking-wider text-slate-400 mr-1">Presets:</span>
+        <button onclick="applyPreset('in-gsec')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-cyan-900/50 border border-slate-700 hover:border-cyan-500/50 text-slate-200 transition">
+          IN0020230085 · G-Sec 7.18%
+        </button>
+        <button onclick="applyPreset('us-treasury')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-cyan-900/50 border border-slate-700 hover:border-cyan-500/50 text-slate-200 transition">
+          US912828ZT04 · UST 4.25%
+        </button>
+        <button onclick="applyPreset('in-zcb')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-cyan-900/50 border border-slate-700 hover:border-cyan-500/50 text-slate-200 transition">
+          IN0020250011 · Zero-Coupon
+        </button>
+      </div>
+    </header>
+
+    <!-- Error Banner -->
+    <div id="errorBanner" class="hidden card border-rose-500/50 bg-rose-950/40 px-4 py-3 text-sm text-rose-200"></div>
+
+    <!-- Main Split Layout -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+      <!-- Left Parameter Sidebar -->
+      <section class="xl:col-span-4 card p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-cyan-300">Instrument &amp; Market Inputs</h2>
+          <span class="text-xs text-slate-400 mono" id="statusBadge">Ready</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="col-span-2">
+            <label class="block text-xs text-slate-400 mb-1">ISIN / Identifier</label>
+            <input id="isin" type="text" value="IN0020230085" class="w-full px-3 py-2 text-sm mono" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Face Value</label>
+            <input id="face_value" type="number" step="any" value="1000" class="w-full px-3 py-2 text-sm mono" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Coupon Rate (%)</label>
+            <input id="coupon_pct" type="number" step="0.01" value="7.18" class="w-full px-3 py-2 text-sm mono" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Day-Count Convention</label>
+            <select id="day_count" class="w-full px-3 py-2 text-sm mono">
+              <option value="30/360">30/360</option>
+              <option value="ACT/360">ACT/360</option>
+              <option value="ACT/365">ACT/365</option>
+              <option value="ACT/ACT">ACT/ACT</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Coupon Frequency</label>
+            <select id="frequency" class="w-full px-3 py-2 text-sm mono">
+              <option value="2">Semi-Annual (2)</option>
+              <option value="1">Annual (1)</option>
+              <option value="4">Quarterly (4)</option>
+              <option value="12">Monthly (12)</option>
+              <option value="0">Zero-Coupon (0)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Issue Date</label>
+            <input id="issue_date" type="date" value="2023-08-14" class="w-full px-3 py-2 text-sm mono" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Settlement Date</label>
+            <input id="settlement_date" type="date" value="2026-12-06" class="w-full px-3 py-2 text-sm mono" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Maturity Date</label>
+            <input id="maturity_date" type="date" value="2033-08-14" class="w-full px-3 py-2 text-sm mono" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Benchmark Yield (%)</label>
+            <input id="benchmark_pct" type="number" step="0.01" value="6.50" class="w-full px-3 py-2 text-sm mono" />
+          </div>
+        </div>
+
+        <!-- Solve Mode Toggle -->
+        <div class="pt-2 border-t border-slate-800 space-y-3">
+          <div class="flex rounded-lg bg-slate-900 p-1 border border-slate-800">
+            <button id="modeYtmBtn" onclick="setSolveMode('ytm')" class="flex-1 py-1.5 text-xs font-semibold rounded-md bg-cyan-600 text-white transition">
+              Target Yield → Price
+            </button>
+            <button id="modePriceBtn" onclick="setSolveMode('clean_price')" class="flex-1 py-1.5 text-xs font-semibold rounded-md text-slate-400 hover:text-white transition">
+              Target Clean Price → YTM
+            </button>
+          </div>
+
+          <div id="ytmInputGroup">
+            <label class="block text-xs text-slate-400 mb-1">Target Yield to Maturity (%)</label>
+            <input id="ytm_pct" type="number" step="0.01" value="6.85" class="w-full px-3 py-2 text-sm mono text-cyan-300 font-semibold" />
+          </div>
+
+          <div id="cleanPriceInputGroup" class="hidden">
+            <label class="block text-xs text-slate-400 mb-1">Target Clean Price</label>
+            <input id="clean_price_input" type="number" step="0.000001" value="1017.330924" class="w-full px-3 py-2 text-sm mono text-emerald-300 font-semibold" />
+          </div>
+
+          <button onclick="runPrice()" class="w-full py-2.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-sm font-semibold shadow-lg shadow-cyan-950/50 transition">
+            Calculate 50-Digit Valuation &amp; Risk
+          </button>
+        </div>
+      </section>
+
+      <!-- Right KPI Cards & Charts -->
+      <section class="xl:col-span-8 space-y-6">
+        <!-- 9 Core Valuation + Spread Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div class="card p-3.5">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Clean Price</div>
+            <div id="kpiClean" class="text-lg font-bold text-white mono mt-1">—</div>
+          </div>
+          <div class="card p-3.5">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Dirty Price</div>
+            <div id="kpiDirty" class="text-lg font-bold text-cyan-300 mono mt-1">—</div>
+          </div>
+          <div class="card p-3.5">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Accrued Interest</div>
+            <div id="kpiAI" class="text-lg font-bold text-slate-100 mono mt-1">—</div>
+          </div>
+          <div class="card p-3.5">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Solved YTM</div>
+            <div id="kpiYTM" class="text-lg font-bold text-emerald-300 mono mt-1">—</div>
+          </div>
+          <div class="card p-3.5">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">DV01 (per 1 bp)</div>
+            <div id="kpiDV01" class="text-lg font-bold text-amber-300 mono mt-1">—</div>
+          </div>
+          <div class="card p-3.5">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Macaulay Dur</div>
+            <div id="kpiMacDur" class="text-lg font-bold text-slate-100 mono mt-1">—</div>
+          </div>
+          <div class="card p-3.5">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Modified Dur</div>
+            <div id="kpiModDur" class="text-lg font-bold text-slate-100 mono mt-1">—</div>
+          </div>
+          <div class="card p-3.5">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Convexity</div>
+            <div id="kpiConv" class="text-lg font-bold text-slate-100 mono mt-1">—</div>
+          </div>
+          <div class="card p-3.5">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Price Elasticity</div>
+            <div id="kpiElast" class="text-lg font-bold text-rose-300 mono mt-1">—</div>
+          </div>
+          <div class="card p-3.5">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Bench / Z-Spread</div>
+            <div id="kpiSpread" class="text-sm font-bold text-indigo-300 mono mt-1.5">—</div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="card p-4 lg:col-span-2">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Price-vs-Yield Convexity Curve</h3>
+              <span class="text-[11px] text-slate-400">Actual Dirty Price vs Linear Duration Tangent</span>
+            </div>
+            <div class="h-64">
+              <canvas id="convexityChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card p-4">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Key-Rate Duration (KRD)</h3>
+              <span class="text-[11px] text-slate-400">Tenor Buckets</span>
+            </div>
+            <div class="h-64">
+              <canvas id="krdChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom Analytics & Batch Workbench Tabs -->
+    <section class="card p-5 space-y-4">
+      <div class="flex flex-wrap gap-2 border-b border-slate-800 pb-3">
+        <button onclick="switchTab('shocks')" id="tabBtn-shocks" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-cyan-600 text-white">
+          Scenario Yield-Shock Matrix (-100 to +100 bps)
+        </button>
+        <button onclick="switchTab('cashflows')" id="tabBtn-cashflows" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-slate-300 hover:text-white">
+          Cash-Flow Schedule Breakdown
+        </button>
+        <button onclick="switchTab('batch')" id="tabBtn-batch" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-slate-300 hover:text-white">
+          Batch Portfolio Valuation (CSV / JSON)
+        </button>
+      </div>
+
+      <!-- Tab 1: Scenario Yield-Shock Matrix -->
+      <div id="tab-shocks" class="overflow-x-auto">
+        <table class="w-full text-left text-xs mono">
+          <thead class="text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="py-2 pr-4">Shock (bps)</th>
+              <th class="py-2 pr-4">Yield (%)</th>
+              <th class="py-2 pr-4">Clean Price</th>
+              <th class="py-2 pr-4">Dirty Price</th>
+              <th class="py-2 pr-4">Exact Δ Price</th>
+              <th class="py-2 pr-4">% Change</th>
+              <th class="py-2 pr-4">Dur+Conv Approx</th>
+              <th class="py-2">DV01</th>
+            </tr>
+          </thead>
+          <tbody id="shocksBody" class="divide-y divide-slate-800/60"></tbody>
+        </table>
+      </div>
+
+      <!-- Tab 2: Cashflow Schedule -->
+      <div id="tab-cashflows" class="hidden overflow-x-auto max-h-96">
+        <table class="w-full text-left text-xs mono">
+          <thead class="text-slate-400 border-b border-slate-800 sticky top-0 bg-[#0e1525]">
+            <tr>
+              <th class="py-2 pr-4">#</th>
+              <th class="py-2 pr-4">Payment Date</th>
+              <th class="py-2 pr-4">Years (t)</th>
+              <th class="py-2 pr-4">Coupon</th>
+              <th class="py-2 pr-4">Principal</th>
+              <th class="py-2 pr-4">Total Cashflow</th>
+              <th class="py-2 pr-4">Discount Factor</th>
+              <th class="py-2">Present Value</th>
+            </tr>
+          </thead>
+          <tbody id="cashflowsBody" class="divide-y divide-slate-800/60"></tbody>
+        </table>
+      </div>
+
+      <!-- Tab 3: Batch Portfolio Pricing -->
+      <div id="tab-batch" class="hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-6 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold text-slate-300">Paste CSV or Upload Portfolio File (.csv / .json)</label>
+              <a href="/api/sample-csv" class="text-xs text-cyan-400 hover:underline">Download Sample CSV</a>
+            </div>
+            <textarea id="batchCsvText" rows="5" class="w-full p-3 text-xs mono"></textarea>
+            <div class="flex flex-wrap items-center gap-3">
+              <button onclick="runBatchText()" class="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold">
+                Price Portfolio Text
+              </button>
+              <input id="batchFileInput" type="file" accept=".csv,.json" onchange="uploadBatchFile(this)" class="text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700" />
+              <button id="downloadBatchCsvBtn" onclick="downloadBatchCsv()" class="hidden px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold">
+                Export Results CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-3 content-start" id="batchSummaryCards">
+            <div class="card p-3"><div class="text-[11px] text-slate-400">Bonds</div><div id="bCount" class="text-base font-bold mono">—</div></div>
+            <div class="card p-3"><div class="text-[11px] text-slate-400">Total Clean</div><div id="bClean" class="text-base font-bold mono">—</div></div>
+            <div class="card p-3"><div class="text-[11px] text-slate-400">Total Dirty</div><div id="bDirty" class="text-base font-bold text-cyan-300 mono">—</div></div>
+            <div class="card p-3"><div class="text-[11px] text-slate-400">Total DV01</div><div id="bDv01" class="text-base font-bold text-amber-300 mono">—</div></div>
+            <div class="card p-3"><div class="text-[11px] text-slate-400">Wtd YTM</div><div id="bYtm" class="text-base font-bold text-emerald-300 mono">—</div></div>
+            <div class="card p-3"><div class="text-[11px] text-slate-400">Wtd ModDur</div><div id="bModDur" class="text-base font-bold mono">—</div></div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs mono">
+            <thead class="text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="py-2 pr-4">ISIN</th>
+                <th class="py-2 pr-4">Clean Price</th>
+                <th class="py-2 pr-4">Dirty Price</th>
+                <th class="py-2 pr-4">Accrued</th>
+                <th class="py-2 pr-4">YTM</th>
+                <th class="py-2 pr-4">MacDur</th>
+                <th class="py-2 pr-4">ModDur</th>
+                <th class="py-2 pr-4">Convexity</th>
+                <th class="py-2">DV01</th>
+              </tr>
+            </thead>
+            <tbody id="batchResultsBody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let solveMode = 'ytm';
+    let presetsMap = {};
+    let convexityChart = null;
+    let krdChart = null;
+    let lastBatchCsv = '';
+
+    function showError(msg) {
+      const el = document.getElementById('errorBanner');
+      if (!msg) {
+        el.classList.add('hidden');
+        el.textContent = '';
+      } else {
+        el.classList.remove('hidden');
+        el.textContent = msg;
+      }
+    }
+
+    function setSolveMode(mode) {
+      solveMode = mode;
+      const yBtn = document.getElementById('modeYtmBtn');
+      const pBtn = document.getElementById('modePriceBtn');
+      const yGrp = document.getElementById('ytmInputGroup');
+      const pGrp = document.getElementById('cleanPriceInputGroup');
+      if (mode === 'ytm') {
+        yBtn.className = 'flex-1 py-1.5 text-xs font-semibold rounded-md bg-cyan-600 text-white transition';
+        pBtn.className = 'flex-1 py-1.5 text-xs font-semibold rounded-md text-slate-400 hover:text-white transition';
+        yGrp.classList.remove('hidden');
+        pGrp.classList.add('hidden');
+      } else {
+        pBtn.className = 'flex-1 py-1.5 text-xs font-semibold rounded-md bg-emerald-600 text-white transition';
+        yBtn.className = 'flex-1 py-1.5 text-xs font-semibold rounded-md text-slate-400 hover:text-white transition';
+        pGrp.classList.remove('hidden');
+        yGrp.classList.add('hidden');
+      }
+    }
+
+    function switchTab(name) {
+      ['shocks', 'cashflows', 'batch'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+        const btn = document.getElementById('tabBtn-' + t);
+        btn.className = t === name
+          ? 'px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-cyan-600 text-white'
+          : 'px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-slate-300 hover:text-white';
+      });
+    }
+
+    function applyPreset(id) {
+      const p = presetsMap[id];
+      if (!p) return;
+      document.getElementById('isin').value = p.isin;
+      document.getElementById('face_value').value = p.face_value;
+      document.getElementById('coupon_pct').value = (parseFloat(p.coupon_rate) * 100).toFixed(2);
+      document.getElementById('day_count').value = p.day_count;
+      document.getElementById('frequency').value = String(p.frequency);
+      document.getElementById('issue_date').value = p.issue_date;
+      document.getElementById('settlement_date').value = p.settlement_date;
+      document.getElementById('maturity_date').value = p.maturity_date;
+      document.getElementById('ytm_pct').value = (parseFloat(p.ytm) * 100).toFixed(2);
+      document.getElementById('benchmark_pct').value = (parseFloat(p.benchmark_ytm) * 100).toFixed(2);
+      setSolveMode('ytm');
+      runPrice();
+    }
+
+    function pctToDecimalStr(val) {
+      const num = parseFloat(val);
+      if (Number.isNaN(num)) return '0';
+      return (num / 100).toFixed(8);
+    }
+
+    async function runPrice() {
+      showError('');
+      document.getElementById('statusBadge').textContent = 'Computing...';
+      try {
+        const payload = {
+          isin: document.getElementById('isin').value,
+          face_value: String(document.getElementById('face_value').value),
+          coupon_rate: pctToDecimalStr(document.getElementById('coupon_pct').value),
+          frequency: parseInt(document.getElementById('frequency').value, 10),
+          issue_date: document.getElementById('issue_date').value,
+          settlement_date: document.getElementById('settlement_date').value,
+          maturity_date: document.getElementById('maturity_date').value,
+          day_count: document.getElementById('day_count').value,
+          mode: solveMode,
+          ytm: solveMode === 'ytm' ? pctToDecimalStr(document.getElementById('ytm_pct').value) : null,
+          clean_price: solveMode === 'clean_price' ? String(document.getElementById('clean_price_input').value) : null,
+          benchmark_ytm: pctToDecimalStr(document.getElementById('benchmark_pct').value),
+        };
+
+        const resp = await fetch('/api/price', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'Pricing error');
+
+        const v = data.valuation;
+        document.getElementById('kpiClean').textContent = v.clean_price;
+        document.getElementById('kpiDirty').textContent = v.dirty_price;
+        document.getElementById('kpiAI').textContent = v.accrued_interest;
+        document.getElementById('kpiYTM').textContent = v.ytm_pct + '%';
+        document.getElementById('kpiDV01').textContent = v.dv01;
+        document.getElementById('kpiMacDur').textContent = v.macaulay_duration + 'y';
+        document.getElementById('kpiModDur').textContent = v.modified_duration + 'y';
+        document.getElementById('kpiConv').textContent = v.convexity;
+        document.getElementById('kpiElast').textContent = v.price_elasticity;
+        document.getElementById('kpiSpread').textContent = `${data.spread.spread_bps} / Z: ${data.spread.z_spread_bps} bps`;
+
+        if (solveMode === 'clean_price') {
+          document.getElementById('ytm_pct').value = parseFloat(v.ytm_pct).toFixed(4);
+        } else {
+          document.getElementById('clean_price_input').value = v.clean_price;
+        }
+
+        renderCharts(data.curve, data.krd);
+        renderShocks(data.shocks);
+        renderCashflows(data.cashflows);
+        document.getElementById('statusBadge').textContent = '50-Digit Exact';
+      } catch (err) {
+        showError(err.message || String(err));
+        document.getElementById('statusBadge').textContent = 'Error';
+      }
+    }
+
+    function renderCharts(curve, krd) {
+      if (typeof Chart === 'undefined') return;
+      const ctx1 = document.getElementById('convexityChart').getContext('2d');
+      if (convexityChart) convexityChart.destroy();
+      convexityChart = new Chart(ctx1, {
+        type: 'line',
+        data: {
+          labels: curve.map(p => p.ytm_pct.toFixed(2) + '%'),
+          datasets: [
+            {
+              label: 'Exact Dirty Price (Convex)',
+              data: curve.map(p => p.dirty_price),
+              borderColor: '#06b6d4',
+              backgroundColor: 'rgba(6, 182, 212, 0.12)',
+              borderWidth: 2.5,
+              pointRadius: 2,
+              fill: true,
+              tension: 0.25,
+            },
+            {
+              label: 'Duration Linear Tangent',
+              data: curve.map(p => p.linear_duration_price),
+              borderColor: '#f59e0b',
+              borderDash: [5, 5],
+              borderWidth: 1.5,
+              pointRadius: 0,
+              fill: false,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8', maxTicksLimit: 9 }, grid: { color: 'rgba(30,41,59,0.5)' } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(30,41,59,0.5)' } },
+          },
+        },
+      });
+
+      const ctx2 = document.getElementById('krdChart').getContext('2d');
+      if (krdChart) krdChart.destroy();
+      krdChart = new Chart(ctx2, {
+        type: 'bar',
+        data: {
+          labels: krd.map(r => r.tenor),
+          datasets: [
+            {
+              label: 'Key-Rate Duration',
+              data: krd.map(r => parseFloat(r.krd)),
+              backgroundColor: 'rgba(16, 185, 129, 0.7)',
+              borderColor: '#10b981',
+              borderWidth: 1,
+              borderRadius: 4,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(30,41,59,0.5)' } },
+          },
+        },
+      });
+    }
+
+    function renderShocks(shocks) {
+      const tbody = document.getElementById('shocksBody');
+      tbody.innerHTML = shocks.map(r => {
+        const isZero = r.shock_bps === 0;
+        const chgColor = parseFloat(r.price_change) > 0 ? 'text-emerald-400' : (parseFloat(r.price_change) < 0 ? 'text-rose-400' : 'text-slate-300');
+        return `<tr class="${isZero ? 'bg-cyan-950/30 font-semibold' : ''}">
+          <td class="py-2 pr-4">${r.shock_bps > 0 ? '+' + r.shock_bps : r.shock_bps} bps</td>
+          <td class="py-2 pr-4">${r.shocked_ytm_pct}%</td>
+          <td class="py-2 pr-4">${r.clean_price}</td>
+          <td class="py-2 pr-4">${r.dirty_price}</td>
+          <td class="py-2 pr-4 ${chgColor}">${r.price_change}</td>
+          <td class="py-2 pr-4 ${chgColor}">${r.pct_change}%</td>
+          <td class="py-2 pr-4 text-slate-300">${r.approx_change}</td>
+          <td class="py-2 text-amber-300">${r.dv01}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderCashflows(cfs) {
+      const tbody = document.getElementById('cashflowsBody');
+      tbody.innerHTML = cfs.map(r => `<tr>
+        <td class="py-2 pr-4 text-slate-400">${r.period}</td>
+        <td class="py-2 pr-4">${r.payment_date}</td>
+        <td class="py-2 pr-4">${r.years}</td>
+        <td class="py-2 pr-4 text-cyan-300">${r.coupon}</td>
+        <td class="py-2 pr-4 text-emerald-300">${r.principal}</td>
+        <td class="py-2 pr-4 font-semibold">${r.total_cashflow}</td>
+        <td class="py-2 pr-4 text-slate-400">${r.discount_factor}</td>
+        <td class="py-2 text-white">${r.present_value}</td>
+      </tr>`).join('');
+    }
+
+    function renderBatchOutput(data) {
+      const s = data.summary;
+      document.getElementById('bCount').textContent = s.count;
+      document.getElementById('bClean').textContent = s.total_clean_value;
+      document.getElementById('bDirty').textContent = s.total_dirty_value;
+      document.getElementById('bDv01').textContent = s.total_dv01;
+      document.getElementById('bYtm').textContent = s.weighted_ytm_pct + '%';
+      document.getElementById('bModDur').textContent = s.weighted_modified_duration + 'y';
+      lastBatchCsv = data.csv;
+      document.getElementById('downloadBatchCsvBtn').classList.remove('hidden');
+
+      document.getElementById('batchResultsBody').innerHTML = data.results.map(r => `<tr>
+        <td class="py-2 pr-4 font-semibold text-cyan-300">${r.isin}</td>
+        <td class="py-2 pr-4">${r.clean_price}</td>
+        <td class="py-2 pr-4">${r.dirty_price}</td>
+        <td class="py-2 pr-4">${r.accrued_interest}</td>
+        <td class="py-2 pr-4">${r.ytm}</td>
+        <td class="py-2 pr-4">${r.macaulay_duration}</td>
+        <td class="py-2 pr-4">${r.modified_duration}</td>
+        <td class="py-2 pr-4">${r.convexity}</td>
+        <td class="py-2 text-amber-300">${r.dv01}</td>
+      </tr>`).join('');
+    }
+
+    async function runBatchText() {
+      showError('');
+      try {
+        const content = document.getElementById('batchCsvText').value;
+        const fmt = content.trim().startsWith('[') || content.trim().startsWith('{') ? 'json' : 'csv';
+        const resp = await fetch('/api/batch/text', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content, format: fmt }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'Batch pricing failed');
+        renderBatchOutput(data);
+      } catch (err) {
+        showError(err.message || String(err));
+      }
+    }
+
+    async function uploadBatchFile(input) {
+      if (!input.files || !input.files[0]) return;
+      showError('');
+      try {
+        const fd = new FormData();
+        fd.append('file', input.files[0]);
+        const resp = await fetch('/api/batch/upload', { method: 'POST', body: fd });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'File upload pricing failed');
+        renderBatchOutput(data);
+      } catch (err) {
+        showError(err.message || String(err));
+      }
+    }
+
+    function downloadBatchCsv() {
+      if (!lastBatchCsv) return;
+      const blob = new Blob([lastBatchCsv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'yubi_portfolio_valuation.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function init() {
+      try {
+        const resp = await fetch('/api/presets');
+        const data = await resp.json();
+        data.presets.forEach(p => { presetsMap[p.id] = p; });
+        document.getElementById('batchCsvText').value = data.sample_csv;
+      } catch (e) {
+        // Ignore if presets fail
+      }
+      await runPrice();
+      await runBatchText();
+    }
+
+    init();
+  </script>
+</body>
+</html>

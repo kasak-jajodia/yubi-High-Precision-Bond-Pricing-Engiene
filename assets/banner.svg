@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260" width="900" height="260" role="img" aria-label="Yubi High-Precision Bond Pricing Engine Banner">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060b16"/>
+      <stop offset="55%" stop-color="#0b1528"/>
+      <stop offset="100%" stop-color="#091a2e"/>
+    </linearGradient>
+    <linearGradient id="curveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="50%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+    <linearGradient id="areaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0.0"/>
+    </linearGradient>
+    <style>
+      .title { font: 700 26px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #f8fafc; }
+      .sub { font: 400 13px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #94a3b8; }
+      .mono { font: 600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .pill-text { font: 600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #e2e8f0; }
+      .curve-path {
+        stroke-dasharray: 420;
+        stroke-dashoffset: 420;
+        animation: drawCurve 2.6s ease-out forwards, glowPulse 4s ease-in-out 2.6s infinite;
+      }
+      .tangent-path {
+        opacity: 0;
+        animation: fadeIn 1.2s ease-in 1.2s forwards;
+      }
+      .dot-pulse {
+        animation: pulseNode 2.2s ease-in-out infinite;
+        transform-origin: 706px 140px;
+      }
+      .scan-line {
+        animation: scanMove 6s linear infinite;
+      }
+      @keyframes drawCurve {
+        to { stroke-dashoffset: 0; }
+      }
+      @keyframes fadeIn {
+        to { opacity: 0.75; }
+      }
+      @keyframes glowPulse {
+        0%, 100% { filter: drop-shadow(0 0 3px rgba(6,182,212,0.45)); }
+        50% { filter: drop-shadow(0 0 9px rgba(6,182,212,0.85)); }
+      }
+      @keyframes pulseNode {
+        0%, 100% { r: 5; opacity: 1; }
+        50% { r: 8; opacity: 0.55; }
+      }
+      @keyframes scanMove {
+        0% { transform: translateX(0px); opacity: 0; }
+        15% { opacity: 0.35; }
+        85% { opacity: 0.35; }
+        100% { transform: translateX(300px); opacity: 0; }
+      }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect width="900" height="260" rx="14" fill="url(#bgGrad)" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Subtle Grid Lines -->
+  <g stroke="#1e293b" stroke-width="0.6" opacity="0.55">
+    <line x1="560" y1="45" x2="860" y2="45"/>
+    <line x1="560" y1="90" x2="860" y2="90"/>
+    <line x1="560" y1="135" x2="860" y2="135"/>
+    <line x1="560" y1="180" x2="860" y2="180"/>
+    <line x1="560" y1="220" x2="860" y2="220"/>
+    <line x1="560" y1="45" x2="560" y2="220"/>
+    <line x1="635" y1="45" x2="635" y2="220"/>
+    <line x1="710" y1="45" x2="710" y2="220"/>
+    <line x1="785" y1="45" x2="785" y2="220"/>
+    <line x1="860" y1="45" x2="860" y2="220"/>
+  </g>
+
+  <!-- Left Content -->
+  <rect x="34" y="30" width="168" height="22" rx="11" fill="#083344" stroke="#06b6d4" stroke-opacity="0.55"/>
+  <text x="118" y="45" text-anchor="middle" class="mono" fill="#22d3ee">50-DIGIT DECIMAL ENGINE</text>
+
+  <rect x="212" y="30" width="128" height="22" rx="11" fill="#064e3b" stroke="#10b981" stroke-opacity="0.55"/>
+  <text x="276" y="45" text-anchor="middle" class="mono" fill="#34d399">IEEE-754 FREE</text>
+
+  <text x="34" y="92" class="title">Yubi High-Precision Bond</text>
+  <text x="34" y="124" class="title">Pricing &amp; Risk Engine</text>
+
+  <text x="34" y="154" class="sub">Deterministic O(1) Valuation · Hybrid Newton-Raphson &amp; Bisection</text>
+  <text x="34" y="174" class="sub">DV01 · Macaulay/Modified Duration · Z-Spread · KRD · FastAPI Workbench</text>
+
+  <!-- Metric Pills -->
+  <g transform="translate(34, 198)">
+    <rect x="0" y="0" width="144" height="32" rx="8" fill="#0f172a" stroke="#1e293b"/>
+    <text x="12" y="20" class="pill-text" fill="#22d3ee">7,719 bonds/sec</text>
+
+    <rect x="154" y="0" width="152" height="32" rx="8" fill="#0f172a" stroke="#1e293b"/>
+    <text x="166" y="20" class="pill-text" fill="#34d399">21 / 21 Tests Pass</text>
+
+    <rect x="316" y="0" width="164" height="32" rx="8" fill="#0f172a" stroke="#1e293b"/>
+    <text x="328" y="20" class="pill-text" fill="#fbbf24">Prec: 50 Digits</text>
+  </g>
+
+  <!-- Right Panel: Animated Price-vs-Yield Convexity Curve -->
+  <text x="560" y="36" class="mono" fill="#94a3b8">PRICE vs YIELD CONVEXITY</text>
+
+  <!-- Shaded area under curve -->
+  <path d="M 565 65 Q 665 138 855 204 L 855 220 L 565 220 Z" fill="url(#areaGrad)"/>
+
+  <!-- Duration Tangent Line -->
+  <line x1="600" y1="68" x2="820" y2="212" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="5 5" class="tangent-path"/>
+
+  <!-- Animated Convex Price Curve -->
+  <path d="M 565 65 Q 665 138 855 204" fill="none" stroke="url(#curveGrad)" stroke-width="3.2" stroke-linecap="round" class="curve-path"/>
+
+  <!-- Animated Scan Line -->
+  <line x1="560" y1="45" x2="560" y2="220" stroke="#22d3ee" stroke-width="1" stroke-dasharray="3 3" class="scan-line"/>
+
+  <!-- Settlement Yield Node -->
+  <circle cx="706" cy="140" r="5" fill="#22d3ee" class="dot-pulse"/>
+  <circle cx="706" cy="140" r="3" fill="#ffffff"/>
+  <text x="716" y="132" class="mono" fill="#e2e8f0">YTM 6.85%</text>
+  <text x="716" y="147" class="mono" fill="#22d3ee">DV01 0.535348</text>
+</svg>

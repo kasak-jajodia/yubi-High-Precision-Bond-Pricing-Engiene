@@ -15,6 +15,7 @@
 | **GitHub Repository** | `https://github.com/kasak-jajodia/yubi-High-Precision-Bond-Pricing-Engiene` |
 | **Branch** | `main` |
 | **Author** | `Kasak Jajodia <kasakjajodia@gmail.com>` |
+| **Verified Engine & Workbench Commit SHA** | `5f0ddf3d7c0687e33a75d04f53d7e6394c74a64a` |
 | **Verification** | `pytest -v` (21/21 passing) & `python -m bond_engine.cli` (7,719 bonds/sec) |
 
 ---
